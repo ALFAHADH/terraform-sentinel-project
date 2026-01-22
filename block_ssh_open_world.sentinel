@@ -1,11 +1,49 @@
 import "tfplan/v2" as tfplan
 
-main = rule {
+############################
+# 1. Block SSH open to world
+############################
+ssh_not_open_to_world = rule {
   all tfplan.resource_changes as _, rc {
     rc.type != "aws_security_group" or
     rc.change.after.ingress is null or
     not any rc.change.after.ingress as _, r {
-      r.protocol == "tcp" and r.from_port == 22 and r.to_port == 22 and r.cidr_blocks contains "0.0.0.0/0"
+      r.protocol == "tcp" and
+      r.from_port == 22 and
+      r.to_port == 22 and
+      r.cidr_blocks contains "0.0.0.0/0"
     }
   }
 }
+
+###################################
+# 2. Restrict EC2 instance type
+###################################
+instance_type_restricted = rule {
+  all tfplan.resource_changes as _, rc {
+    rc.type != "aws_instance" or
+    rc.change.after.instance_type == "t3.micro"
+  }
+}
+
+############################
+# 3. Mandatory tags check
+############################
+mandatory_tags_present = rule {
+  all tfplan.resource_changes as _, rc {
+    # Apply only to managed AWS resources
+    rc.mode != "managed" or
+    rc.change.after.tags is not null and
+    rc.change.after.tags.Name is not null
+  }
+}
+
+############################
+# Main rule (ALL must pass)
+############################
+main = rule {
+  ssh_not_open_to_world and
+  instance_type_restricted and
+  mandatory_tags_present
+}
+

@@ -14,13 +14,24 @@ data "aws_subnets" "default" {
 	}
 }
 
-resource "aws_instance" "vm" {
+resource "aws_instance" "vm1" {
 	ami                    = data.aws_ami.amazon_linux_2.id
 	instance_type          = "t3.micro"
 	subnet_id              = data.aws_subnets.default.ids[0]
 	vpc_security_group_ids = [aws_security_group.sg.id]
 
 	tags = {
-		Name = "vm-instance"
+		Name = "vm-instance-1"
+	}
+}
+
+resource "aws_instance" "vm2" {
+	ami                    = data.aws_ami.amazon_linux_2.id
+	instance_type          = "t3.medium"
+	subnet_id              = data.aws_subnets.default.ids[0]
+	vpc_security_group_ids = [aws_security_group.sg.id]
+
+	tags = {
+		Name = "vm-instance-2"
 	}
 }
