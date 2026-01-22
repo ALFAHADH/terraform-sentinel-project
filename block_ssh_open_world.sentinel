@@ -1,0 +1,11 @@
+import "tfplan/v2" as tfplan
+
+main = rule {
+  all tfplan.resource_changes as _, rc {
+    rc.type != "aws_security_group" or
+    rc.change.after.ingress is null or
+    not any rc.change.after.ingress as _, r {
+      r.protocol == "tcp" and r.from_port == 22 and r.to_port == 22 and r.cidr_blocks contains "0.0.0.0/0"
+    }
+  }
+}
